@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Fettle.App/Fettle.App.csproj" />
+    <Project Path="src/Fettle.Core/Fettle.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Fettle.Core.Tests/Fettle.Core.Tests.csproj" />
+  </Folder>
+</Solution>

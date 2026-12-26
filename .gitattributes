@@ -1,0 +1,6 @@
+* text=auto
+*.woff2 binary
+LICENSE -text
+licenses/** -text
+*.png binary
+*.ico binary

@@ -4,3 +4,4 @@ LICENSE -text
 licenses/** -text
 *.png binary
 *.ico binary
+*.cmd text eol=crlf

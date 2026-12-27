@@ -1,4 +1,4 @@
-# Makes artifacts\installer\Fettle-<version>-setup.exe and the test folder for other laptops. Needs the .NET 10 SDK and Inno Setup 6.
+# Makes artifacts\installer\Fettle-<version>-setup.exe and the test folder for other laptops. Needs the .NET 10 SDK, the C++ part of Visual Studio Build Tools and Inno Setup 6.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $version = ([xml](Get-Content "$root\Directory.Build.props")).Project.PropertyGroup.Version
@@ -7,7 +7,9 @@ if (-not $iscc) { throw 'Inno Setup 6 is not installed. Get it with: winget inst
 
 $app = "$root\artifacts\app"
 if (Test-Path $app) { Remove-Item $app -Recurse -Force }
-dotnet publish "$root\src\Fettle.App" -c Release -r win-x64 --self-contained -o $app
+& "$root\src\Fettle.Host\build.cmd" "$root\artifacts\host"
+if ($LASTEXITCODE) { throw 'The starter did not build. Get the C++ build tools with: winget install Microsoft.VisualStudio.2022.BuildTools' }
+dotnet publish "$root\src\Fettle.App" -c Release -r win-x64 --self-contained -o $app "-p:AppHostSourcePath=$root\artifacts\host\host.exe"
 if ($LASTEXITCODE) { throw 'The app did not build.' }
 
 & $iscc /Qp "/DVersion=$version" "$PSScriptRoot\fettle.iss"

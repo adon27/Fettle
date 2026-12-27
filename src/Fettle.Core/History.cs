@@ -84,7 +84,9 @@ public static class Files
     /// <summary>Writes beside the file and swaps, so a crash or power cut never leaves half a file.</summary>
     public static void Replace(string path, string text)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var folder = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        // A folder that points elsewhere could make an administrator's Fettle write into a protected place.
+        if (folder.LinkTarget is not null) throw new IOException("Fettle's folder is a link to another place, so nothing was saved.");
         var temp = $"{path}.{Environment.ProcessId}.tmp";
         File.WriteAllText(temp, text);
         File.Move(temp, path, true);

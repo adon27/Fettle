@@ -200,18 +200,24 @@ internal static partial class AppUpdater
         try { return HiddenConsole.Run(winget, [.. args], Line, TimeSpan.FromMinutes(90)); } finally { lock (gate) { installing = false; ended = true; } }
     }
 
+    private static readonly List<SafeFileHandle> Locked = [];
+    private static readonly string WingetLink = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe");
+
     /// <summary>
     /// Windows keeps the winget command in a folder that any program of the user can write to. Since it may run with
     /// administrator rights here, it must really be Windows' link into the protected folder of the Store apps.
     /// </summary>
     internal static string Winget()
     {
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe");
-        using var link = CreateFileW(path, 0, 7, 0, 3, 0x02200000, 0); var data = new byte[16384];
+        lock (Locked) if (Locked.Count > 0) return WingetLink;
+        var path = WingetLink;
+        // As administrator the link stays open without sharing, so nobody can swap it between this check and its use.
+        var admin = SnapshotReader.IsElevated(); var link = CreateFileW(path, admin ? 0x81u : 0, admin ? 1 : 7, 0, 3, 0x02200000, 0); using var closing = admin ? null : link; var data = new byte[16384];
         if (link.IsInvalid || !DeviceIoControl(link, 0x900A8, 0, 0, data, data.Length, out var n, 0)) throw new InvalidOperationException("Windows' package manager (winget) is not available for this account. Install \"App Installer\" from the Microsoft Store.");
         var parts = BitConverter.ToUInt32(data) == 0x8000001B && n > 12 ? Encoding.Unicode.GetString(data, 12, n - 12).Split('\0') : [];
         var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"WindowsApps\Microsoft.DesktopAppInstaller_");
         if (parts.Length < 3 || parts[0] != "Microsoft.DesktopAppInstaller_8wekyb3d8bbwe" || !parts[2].StartsWith(home, StringComparison.OrdinalIgnoreCase) || parts[2].Contains("..")) throw new InvalidOperationException("The winget command on this laptop is not Windows' own, so Fettle does not use it.");
+        if (admin) lock (Locked) Locked.Add(link);
         return path;
     }
 

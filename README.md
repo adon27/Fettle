@@ -66,7 +66,7 @@ Fettle puts those checks in one place and follows a few rules:
 
 ## Install
 
-1. Download `Fettle-1.0.0-setup.exe` from the [latest release](https://github.com/adon27/fettle/releases/latest).
+1. Download `Fettle-1.0.1-setup.exe` from the [latest release](https://github.com/adon27/fettle/releases/latest).
 2. Run it. It is not signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. The installer asks whether to add the PawnIO sensor driver. It is optional, and gives you processor temperature, fan speed and fan control.
 
@@ -77,6 +77,7 @@ Fettle opens without administrator rights. Some readings, updates and fan contro
 - So far it has been tested mainly on one laptop, a ThinkPad E14. Reports from other models are very welcome.
 - Wear and errors of SATA and USB drives need administrator rights. Most USB adapters with a SATA drive work; USB adapters with an NVMe drive are not supported yet.
 - "Always open as administrator" (Settings page, off by default) starts Fettle from a scheduled task, so Windows no longer asks. Programs already running under your account could misuse any app started this way.
+- When Fettle runs as administrator, Edge still draws its window with normal rights. A harmful program already running under your account could therefore press Fettle's buttons for you. It cannot make Fettle do anything that has no button.
 - Processor temperature and fan speed need administrator rights and the separate [PawnIO](https://pawnio.eu) driver. Fettle offers to install it and never does so by itself. Fan speed works on most ThinkPads. Without them the app shows the firmware's thermal zone and labels it so.
 - Fan control (Care, Fans) works on ThinkPads with the same requirements. It starts automatic, gives up any speed at which the fan stands still, and hands the fan back to the laptop at 85 °C, during sleep, and when Fettle ends or crashes. Laptops with two fans get one setting for both.
 - The battery test measures the battery under the use it gets during the test, so the hours it gives are an estimate. While it runs, Fettle notes the latest percentage in its own folder, to recognise a laptop that cut out.
@@ -103,6 +104,7 @@ dotnet publish src/Fettle.App -c Release -r win-x64 --self-contained -o artifact
 
 ```powershell
 winget install JRSoftware.InnoSetup
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
@@ -114,6 +116,7 @@ This makes `artifacts\installer\Fettle-<version>-setup.exe`. It asks whether to 
 
 - `src/Fettle.Core`: readings, rules (`IssueEngine.cs`), tests and the report
 - `src/Fettle.App`: the window, and the interface in `wwwroot`
+- `src/Fettle.Host`: the small starter in C that protects the installed app from injected .NET settings
 - `tests/Fettle.Core.Tests`: unit tests
 - `installer`: the setup program
 - `testing`: the kit for trying Fettle on other laptops

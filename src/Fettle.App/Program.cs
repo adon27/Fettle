@@ -9,6 +9,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        var elevated = SnapshotReader.IsElevated(); SafeEnvironment.Apply(elevated);
         if (args is ["--export", var path]) return Export(path);
         if (args is ["--check", var folder]) return Check(folder);
         if (args is [GraphicsProcess.Argument, _]) return GraphicsProcess.Child();
@@ -16,9 +17,6 @@ internal static class Program
         if (args is [AppUpdater.Argument, var pipe, .. var apps]) return AppUpdater.Child(pipe, apps);
         if (args is [AlwaysAdmin.Forget]) { AlwaysAdmin.Set(false); return AlwaysAdmin.On ? 1 : 0; }
         if (args is [AlwaysAdmin.Forget, "all"]) return AlwaysAdmin.RemoveAll();
-        var elevated = SnapshotReader.IsElevated();
-        // Any program can set these for this person. An administrator's window must not follow them.
-        if (elevated) foreach (var name in Environment.GetEnvironmentVariables().Keys.Cast<string>().Where(n => n.StartsWith("WEBVIEW2_", StringComparison.OrdinalIgnoreCase)).ToList()) Environment.SetEnvironmentVariable(name, null);
         if (args is [FanGuard.Argument]) return FanGuard.Child();
         ApplicationConfiguration.Initialize();
         var background = args.Contains("--background");

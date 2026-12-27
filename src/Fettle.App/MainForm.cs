@@ -136,6 +136,7 @@ internal sealed class MainForm : Form
         if (_web?.CoreWebView2 is { } core) core.MemoryUsageTargetLevel = _session.Minimized ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
     }
 
+    // Edge gives up administrator rights for its own processes, so this folder must stay open to the user. What the page may ask for is limited in OnMessage and Session.
     private static string DataFolder => Path.Combine(Data.Folder, SnapshotReader.IsElevated() ? "WebViewAdmin" : "WebView");
 
     private async Task Begin(WebView2 web)
@@ -155,7 +156,7 @@ internal sealed class MainForm : Form
             // Only the maker pages in our own model list may open, and in the user's browser.
             if (UpgradeAdvisor.Models.Any(m => m.Source == e.Uri)) Browse(e.Uri);
         };
-        core.PermissionRequested += (_, e) => e.State = e.Uri.StartsWith(Origin, StringComparison.Ordinal) && e.PermissionKind is CoreWebView2PermissionKind.Camera or CoreWebView2PermissionKind.Microphone
+        core.PermissionRequested += (_, e) => e.State = e.Uri.StartsWith(Origin + "/", StringComparison.Ordinal) && e.PermissionKind is CoreWebView2PermissionKind.Camera or CoreWebView2PermissionKind.Microphone
             ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
         core.ContainsFullScreenElementChanged += (_, _) => FullScreen(core.ContainsFullScreenElement);
         core.WebMessageReceived += OnMessage;
@@ -229,7 +230,11 @@ internal sealed class MainForm : Form
         {
             try
             {
-                using var p = Process.Start(new ProcessStartInfo("winget", "install --id namazso.PawnIO --exact --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity") { CreateNoWindow = true, UseShellExecute = false })!;
+                // Fettle may already be running as administrator, so only Windows' own winget and Microsoft's own catalogue.
+                string? winget = null; try { winget = await Task.Run(AppUpdater.Winget); } catch (InvalidOperationException) { }
+                if (winget is null) throw new System.ComponentModel.Win32Exception();
+                if (!(await Task.Run(AppUpdater.Sources)).Contains("winget")) throw new InvalidOperationException("Microsoft's app catalogue is not set up on this laptop, so Fettle does not install the driver from it. Get it from pawnio.eu.");
+                using var p = Process.Start(new ProcessStartInfo(winget, "install --id namazso.PawnIO --exact --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity") { CreateNoWindow = true, UseShellExecute = false })!;
                 await p.WaitForExitAsync();
             }
             catch (System.ComponentModel.Win32Exception)
